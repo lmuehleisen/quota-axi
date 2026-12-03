@@ -796,7 +796,13 @@ function normalizeModelConfigWindow(raw: unknown): QuotaWindow | undefined {
 
 function parseAgyResetTime(value: unknown): string | undefined {
   const parsed = parseEpochOrIso(value);
-  if (!parsed || Date.parse(parsed) === 0) return undefined;
+  if (!parsed) return undefined;
+  const ms = Date.parse(parsed);
+  // Antigravity serializes an unset protobuf Timestamp for an unused bucket as
+  // the Unix epoch (1970-01-01T00:00:00Z / 0). Omit epoch-or-earlier sentinels
+  // so unused buckets stay not-yet-started rather than poisoning pace or
+  // marking the entire provider stale.
+  if (Number.isFinite(ms) && ms <= 0) return undefined;
   return parsed;
 }
 

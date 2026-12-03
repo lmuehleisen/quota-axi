@@ -829,6 +829,91 @@ describe("cards for providers with no combinable bound", () => {
     expect(emptyTrack).toHaveLength(0);
   });
 
+  it("states every wallet when a windowless provider reports more than one", () => {
+    const multiWallet = withQuotaSemantics(
+      {
+        provider: "deepseek",
+        label: "DeepSeek",
+        source: "api",
+        windows: [],
+        credits: {
+          remaining: 49.27,
+          unit: "cny",
+          balances: [
+            { remaining: 0, unit: "usd" },
+            { remaining: 49.27, unit: "cny" },
+          ],
+        },
+        state: {
+          status: "fresh",
+          stale: false,
+          refreshedAt: GENERATED_AT,
+          authStatus: "usable",
+          sourcesTried: ["env:DEEPSEEK_API_KEY"],
+        },
+      },
+      GENERATED_AT,
+    );
+    const lines = renderQuotaTui(
+      {
+        generatedAt: GENERATED_AT,
+        schemaVersion: 5,
+        providers: [multiWallet],
+      },
+      { timeZone: "America/Los_Angeles" },
+    ).split("\n");
+
+    expect(findLine(lines, "0 usd · 49.27 cny remaining")).toBeDefined();
+  });
+
+  it("splits long multi-wallet credit headlines inside the card", () => {
+    const multiWallet = withQuotaSemantics(
+      {
+        provider: "deepseek",
+        label: "DeepSeek",
+        source: "api",
+        windows: [],
+        credits: {
+          remaining: 98765.432109,
+          unit: "cny",
+          balances: [
+            { remaining: 12345.678901, unit: "usd" },
+            { remaining: 98765.432109, unit: "cny" },
+          ],
+        },
+        state: {
+          status: "stale",
+          stale: true,
+          refreshedAt: GENERATED_AT,
+          authStatus: "usable",
+          sourcesTried: ["env:DEEPSEEK_API_KEY"],
+        },
+      },
+      GENERATED_AT,
+    );
+    const lines = renderQuotaTui(
+      {
+        generatedAt: GENERATED_AT,
+        schemaVersion: 5,
+        providers: [multiWallet],
+      },
+      { timeZone: "America/Los_Angeles" },
+    ).split("\n");
+
+    expect(findLine(lines, "stale · 12345.678901 usd remaining")).toBeDefined();
+    expect(findLine(lines, "98765.432109 cny remaining")).toBeDefined();
+    expect(lines.join("\n")).not.toContain(
+      "12345.678901 usd · 98765.432109 cny remaining",
+    );
+    const balanceLines = lines.filter((line) =>
+      /(?:usd|cny) remaining/.test(stripAnsi(line)),
+    );
+    expect(balanceLines.length).toBeGreaterThan(0);
+    for (const line of balanceLines) {
+      expect(displayColumns(stripAnsi(line).trimEnd())).toBeLessThanOrEqual(49);
+    }
+  });
+
   it("renders Cursor's jointly bounded card with its effective bar", () => {
     const cursor = withQuotaSemantics(
       {
