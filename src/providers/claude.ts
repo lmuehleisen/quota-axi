@@ -692,10 +692,13 @@ async function fetchProfileOnlyQuota(): Promise<ProviderQuota> {
       attempts,
     });
   } catch (error) {
-    const failure = credentialSafeClaudeFailureFor(
+    const rawFailure = credentialSafeClaudeFailureFor(
       error,
       state.credentials.accessToken,
     );
+    const failure = isRefreshableExpiry(rawFailure, state)
+      ? refreshableExpiryFailure()
+      : rawFailure;
     attempts[0] = {
       source: "oauth-file",
       status: "failed",
@@ -729,7 +732,7 @@ function profileOnlyFailure(
   failure: ClaudeFailure,
   attempts: SourceAttempt[],
 ): ProviderQuota {
-  return failedProvider({
+  const report = failedProvider({
     provider: "claude",
     label: "Claude",
     status: failure.status,
@@ -738,6 +741,8 @@ function profileOnlyFailure(
     sourcesTried: sourceNames(attempts),
     attempts,
   });
+  if (failure.authStatus) report.state.authStatus = failure.authStatus;
+  return report;
 }
 
 /**
@@ -819,6 +824,15 @@ function isLiveClaudeCodeProcess(commandLine: string): boolean {
     return true;
   }
   return commandLine.includes("@anthropic-ai/claude-code/");
+}
+
+function isRefreshableExpiry(
+  failure: ClaudeFailure,
+  state: AvailableCredentialState | AdvisoryExpiredCredentialState,
+): boolean {
+  return (
+    failure.definitiveAuth && state.status === "expired" && state.refreshable
+  );
 }
 
 /**
@@ -970,10 +984,7 @@ async function attemptClaudeQuota(
           error,
           credential.accessToken,
         );
-        const softRefreshable =
-          failure.definitiveAuth &&
-          state.status === "expired" &&
-          state.refreshable;
+        const softRefreshable = isRefreshableExpiry(failure, state);
         if (softRefreshable) failure = refreshableExpiryFailure();
         attempts[attempts.length - 1] = {
           source: credential.source,
