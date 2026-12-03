@@ -502,6 +502,7 @@ function buildLiveCard(
   } else {
     lines.push(...effectiveHeadline(provider, headline, stale, show, border));
   }
+  lines.push(...spendPressureLines(provider, border));
 
   if (provider.windows.length > 0) {
     lines.push(interior([], border));
@@ -610,6 +611,49 @@ function effectiveHeadline(
     ),
   );
   return lines;
+}
+
+/**
+ * One dim row per scope that publishes a known `spendPressure`, under the
+ * headline. The figure is rounded to at most two decimals here only, for
+ * reading; the model, TOON, and JSON keep the computed value. A single
+ * provider-wide scope needs no scope name; otherwise each row names its scope.
+ */
+function spendPressureLines(
+  provider: ProviderQuota,
+  border: CardBorder,
+): Line[] {
+  const scopes = (provider.quotaSemantics?.effectiveAvailability ?? []).filter(
+    (scope) =>
+      scope.selection?.status === "known" &&
+      scope.selection.spendPressure !== undefined &&
+      Number.isFinite(scope.selection.spendPressure),
+  );
+  const named = scopes.length > 1 || !scopes[0]?.scope.startsWith("all_");
+  return scopes.map((scope) => {
+    const value = formatSpendPressure(scope.selection?.spendPressure as number);
+    const label = named
+      ? `spend pressure · ${scopeLabel(scope.scope)}`
+      : "spend pressure";
+    return interior(
+      [
+        { text: "   " },
+        ...padBetween(
+          [{ text: label, style: "dim" }],
+          [{ text: value, style: "dim" }],
+          EFFECTIVE_BAR_WIDTH,
+        ),
+        { text: "   " },
+      ],
+      border,
+    );
+  });
+}
+
+/** At most two decimals with no trailing zeros; `-0` prints as `0`. */
+export function formatSpendPressure(value: number): string {
+  const rounded = Number(value.toFixed(2));
+  return String(rounded === 0 ? 0 : rounded);
 }
 
 /**
