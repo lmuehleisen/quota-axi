@@ -1639,6 +1639,24 @@ describe("per-scope selection signal", () => {
       4,
     );
 
+    const sameScopeSnapshot = provider("agy", [
+      window("gemini_5h", "session", 100, {
+        windowSeconds: FIVE_HOURS_SECONDS,
+        resetsAt: "1970-01-01T00:00:00.000Z",
+      }),
+      window("gemini_weekly", "weekly", 90, {
+        windowSeconds: WEEK_SECONDS,
+        resetsAt: after(3 * DAY_SECONDS),
+      }),
+    ]);
+    const sameScopeResult = withQuotaSemantics(sameScopeSnapshot, GENERATED_AT);
+    const sameScopeGemini =
+      sameScopeResult.quotaSemantics?.effectiveAvailability.find(
+        (item) => item.scope === "gemini",
+      );
+    expect(sameScopeResult.state.status).toBe("fresh");
+    expect(sameScopeGemini?.selection?.status).toBe("known");
+
     // Nonzero usage without a reset still fails closed for its own scope.
     const usedWithoutReset = provider("agy", [
       window("gemini_5h", "session", 80, {
@@ -1652,6 +1670,21 @@ describe("per-scope selection signal", () => {
     const usedResult = withQuotaSemantics(usedWithoutReset, GENERATED_AT);
     expect(
       usedResult.quotaSemantics?.effectiveAvailability[0]?.selection,
+    ).toEqual({ status: "unknown", unmeasurableWindowIds: ["gemini_5h"] });
+
+    const usedEpochReset = provider("agy", [
+      window("gemini_5h", "session", 80, {
+        windowSeconds: FIVE_HOURS_SECONDS,
+        resetsAt: "1970-01-01T00:00:00.000Z",
+      }),
+      window("gemini_weekly", "weekly", 90, {
+        windowSeconds: WEEK_SECONDS,
+        resetsAt: after(3 * DAY_SECONDS),
+      }),
+    ]);
+    const usedEpochResult = withQuotaSemantics(usedEpochReset, GENERATED_AT);
+    expect(
+      usedEpochResult.quotaSemantics?.effectiveAvailability[0]?.selection,
     ).toEqual({ status: "unknown", unmeasurableWindowIds: ["gemini_5h"] });
   });
 

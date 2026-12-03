@@ -13,6 +13,16 @@ import type {
   QuotaWindow,
 } from "./types.js";
 
+function withoutAgyEpochResetSentinel(window: QuotaWindow): QuotaWindow {
+  const resetMs = window.resetsAt ? Date.parse(window.resetsAt) : undefined;
+  if (resetMs === undefined || !Number.isFinite(resetMs) || resetMs > 0) {
+    return window;
+  }
+  const normalized = { ...window };
+  delete normalized.resetsAt;
+  return normalized;
+}
+
 export function markAgyStaleIfExpiredReset(
   provider: ProviderQuota,
   nowMs = Date.now(),
@@ -43,6 +53,10 @@ export function withQuotaSemantics(
   generatedAt: string,
 ): ProviderQuota {
   if (provider.provider === "agy") {
+    provider = {
+      ...provider,
+      windows: provider.windows.map(withoutAgyEpochResetSentinel),
+    };
     provider = markAgyStaleIfExpiredReset(provider, Date.parse(generatedAt));
   }
   const windows = provider.windows.map((window) => ({
