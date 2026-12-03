@@ -1065,7 +1065,11 @@ function normalizeCachedProvider(
         .map(normalizeCachedWindow)
         .filter((window): window is QuotaWindow => Boolean(window))
         .map((window) =>
-          provider === "kimi" ? upgradeLegacyKimiShareWindow(window) : window,
+          provider === "kimi"
+            ? upgradeLegacyKimiShareWindow(window)
+            : provider === "agy"
+              ? upgradeLegacyAgyEpochResetWindow(window)
+              : window,
         )
     : [];
   if (
@@ -1306,6 +1310,16 @@ function upgradeLegacyKimiShareWindow(window: QuotaWindow): QuotaWindow {
     window.percentUsed !== undefined
     ? { ...window, shareOf: "month_total" }
     : window;
+}
+
+function upgradeLegacyAgyEpochResetWindow(window: QuotaWindow): QuotaWindow {
+  const resetMs = window.resetsAt ? Date.parse(window.resetsAt) : undefined;
+  if (resetMs === undefined || !Number.isFinite(resetMs) || resetMs > 0) {
+    return window;
+  }
+  const normalized = { ...window };
+  delete normalized.resetsAt;
+  return normalized;
 }
 
 function normalizeCachedCredits(

@@ -627,29 +627,37 @@ function creditsOnlyHeadline(
   const credits = provider.credits;
   if (!credits) return undefined;
   const balances = credits.balances;
-  const amount =
+  const amounts =
     credits.unlimited === true
-      ? "unlimited"
+      ? ["unlimited"]
       : balances && balances.length > 0
-        ? `${balances
-            .map((balance) => `${balance.remaining} ${balance.unit}`)
-            .join(" · ")} remaining`
+        ? (() => {
+            const joined = `${balances
+              .map((balance) => `${balance.remaining} ${balance.unit}`)
+              .join(" · ")} remaining`;
+            return joined.length <= CARD_INTERIOR - 3
+              ? [joined]
+              : balances.map(
+                  (balance) =>
+                    `${balance.remaining} ${balance.unit} remaining`,
+                );
+          })()
         : credits.remaining === undefined
           ? undefined
-          : `${credits.remaining} ${credits.unit ?? "credits"} remaining`;
-  if (amount === undefined) return undefined;
-  return [
+          : [`${credits.remaining} ${credits.unit ?? "credits"} remaining`];
+  if (amounts === undefined) return undefined;
+  return amounts.map((amount, index) =>
     interior(
       [
         { text: "   " },
         {
-          text: stale ? `stale · ${amount}` : amount,
+          text: stale && index === 0 ? `stale · ${amount}` : amount,
           style: "dimBold",
         },
       ],
       border,
     ),
-  ];
+  );
 }
 
 /**

@@ -954,6 +954,77 @@ oauth_host = "https://auth.kimi.ai"
     ).toBeUndefined();
   });
 
+  it("treats legacy Antigravity epoch resets as absent sentinels", () => {
+    useTempCache();
+    const file = cacheFilePath();
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      JSON.stringify({
+        generatedAt: "2026-07-06T18:10:00Z",
+        schemaVersion: 3,
+        providers: [
+          {
+            provider: "agy",
+            label: "Antigravity",
+            source: "cli",
+            windows: [
+              {
+                id: "gemini_5h",
+                label: "gemini 5h",
+                kind: "session",
+                percentUsed: 0,
+                percentRemaining: 100,
+                resetsAt: "1970-01-01T00:00:00.000Z",
+                windowSeconds: 18_000,
+              },
+              {
+                id: "gemini_weekly",
+                label: "gemini week",
+                kind: "weekly",
+                percentUsed: 10,
+                percentRemaining: 90,
+                startsAt: "2026-07-06T00:00:00Z",
+                resetsAt: "2026-07-13T00:00:00Z",
+                windowSeconds: 604_800,
+              },
+              {
+                id: "claude_gpt_weekly",
+                label: "claude/gpt week",
+                kind: "weekly",
+                percentUsed: 10,
+                percentRemaining: 90,
+                resetsAt: "1970-01-01T00:00:00.000Z",
+                windowSeconds: 604_800,
+              },
+            ],
+            state: {
+              status: "fresh",
+              stale: false,
+              refreshedAt: "2026-07-06T18:10:00Z",
+              sourcesTried: ["agy"],
+            },
+          },
+        ],
+      }),
+    );
+
+    const cached = readCachedProvider("agy")!;
+    expect(cached.windows[0]?.resetsAt).toBeUndefined();
+    expect(cached.windows[1]?.resetsAt).toBe("2026-07-13T00:00:00Z");
+    expect(cached.windows[2]?.resetsAt).toBeUndefined();
+
+    const semantics = withQuotaSemantics(cached, "2026-07-06T18:10:00Z")
+      .quotaSemantics;
+    const scopes = semantics?.effectiveAvailability ?? [];
+    expect(
+      scopes.find((scope) => scope.scope === "gemini")?.selection?.status,
+    ).toBe("known");
+    expect(
+      scopes.find((scope) => scope.scope === "claude_gpt")?.selection?.status,
+    ).toBe("unknown");
+  });
+
   it("deletes a definitive-auth provider while retaining other snapshots", () => {
     useTempCache();
     writeCachedProviders([quota("claude", 10), quota("kimi", 20)]);
