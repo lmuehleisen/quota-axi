@@ -882,8 +882,8 @@ describe("cards for providers with no combinable bound", () => {
           ],
         },
         state: {
-          status: "fresh",
-          stale: false,
+          status: "stale",
+          stale: true,
           refreshedAt: GENERATED_AT,
           authStatus: "usable",
           sourcesTried: ["env:DEEPSEEK_API_KEY"],
@@ -900,7 +900,7 @@ describe("cards for providers with no combinable bound", () => {
       { timeZone: "America/Los_Angeles" },
     ).split("\n");
 
-    expect(findLine(lines, "12345.678901 usd remaining")).toBeDefined();
+    expect(findLine(lines, "stale · 12345.678901 usd remaining")).toBeDefined();
     expect(findLine(lines, "98765.432109 cny remaining")).toBeDefined();
     expect(lines.join("\n")).not.toContain(
       "12345.678901 usd · 98765.432109 cny remaining",

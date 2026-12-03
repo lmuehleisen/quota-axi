@@ -635,7 +635,7 @@ function creditsOnlyHeadline(
             const joined = `${balances
               .map((balance) => `${balance.remaining} ${balance.unit}`)
               .join(" · ")} remaining`;
-            return joined.length <= CARD_INTERIOR - 3
+            return joined.length <= CARD_INTERIOR - 3 - (stale ? 8 : 0)
               ? [joined]
               : balances.map(
                   (balance) =>
