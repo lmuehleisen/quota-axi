@@ -116,6 +116,16 @@ const RESPONSE_KEYS = new Set([
 ]);
 
 /**
+ * Non-secret marker the key-endpoint reviver leaves on a `subs_usage` object
+ * that carried an unrecognized direct key. The reviver drops that key (and
+ * its value) while parsing, so without the marker a garbled usage object
+ * would look empty and could trigger the billed usage ping; with it,
+ * `normalizeMusePayload` still names the object untrusted. The marker is
+ * read only there and never reaches output or the cache.
+ */
+const UNRECOGNIZED_USAGE_MARKER = "__quota_axi_unrecognized_usage";
+
+/**
  * The only keys that survive parsing a `/v1/responses` SSE event. The usage
  * ping's stream also carries generated model output and request metadata; this
  * reviver keeps only the subscription window shape, so no model text, token
@@ -1137,10 +1147,25 @@ async function sendKeyUsageRequest(
     throw new MuseFailure("network_unavailable", { staleEligible: true });
   }
   try {
+    const unrecognizedUsageHolders = new WeakSet<object>();
     return JSON.parse(
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-      (key, value: unknown) =>
-        key === "" || RESPONSE_KEYS.has(key) ? value : undefined,
+      function (this: unknown, key: string, value: unknown) {
+        if (key === "" || RESPONSE_KEYS.has(key)) {
+          if (
+            key === "subs_usage" &&
+            value !== null &&
+            typeof value === "object" &&
+            unrecognizedUsageHolders.has(value)
+          )
+            (value as Record<string, unknown>)[UNRECOGNIZED_USAGE_MARKER] =
+              true;
+          return value;
+        }
+        if (this !== null && typeof this === "object")
+          unrecognizedUsageHolders.add(this);
+        return undefined;
+      },
     ) as unknown;
   } catch {
     throw new MuseFailure("malformed_json", { staleEligible: true });
