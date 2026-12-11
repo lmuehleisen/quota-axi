@@ -44,6 +44,8 @@ export type MuseEmptyQuota = {
    * the metered `muse:usage-ping` attempt in `--full`. Never a secret.
    */
   pinged?: boolean;
+  /** The active plan's body carried no usage entry yet (no window opened). */
+  usageNotYetReported?: true;
 };
 
 export type MuseKeyRead = {
@@ -238,6 +240,9 @@ function copyEmptyQuota(
     ...(plan ? { plan } : {}),
     ...(untrustedWindowIds ? { untrustedWindowIds } : {}),
     ...(empty.pinged ? { pinged: true } : {}),
+    ...(empty.usageNotYetReported === true && !untrustedWindowIds
+      ? { usageNotYetReported: true as const }
+      : {}),
   };
 }
 
@@ -249,6 +254,7 @@ function serializeEmptyQuota(empty: MuseEmptyQuota): Record<string, unknown> {
       ? { untrustedWindowIds: [...empty.untrustedWindowIds] }
       : {}),
     ...(empty.pinged ? { pinged: true } : {}),
+    ...(empty.usageNotYetReported ? { usageNotYetReported: true } : {}),
   };
 }
 
@@ -267,6 +273,9 @@ function parseEmptyQuota(raw: unknown): MuseEmptyQuota | undefined {
     ...(plan ? { plan } : {}),
     ...(untrustedWindowIds ? { untrustedWindowIds } : {}),
     ...(entry.pinged === true ? { pinged: true } : {}),
+    ...(entry.usageNotYetReported === true && !untrustedWindowIds
+      ? { usageNotYetReported: true as const }
+      : {}),
   };
 }
 
