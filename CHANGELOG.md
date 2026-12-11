@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.72](https://github.com/kunchenguid/quota-axi/compare/quota-axi-v0.1.71...quota-axi-v0.1.72) (2026-12-08)
+
+
+### Bug Fixes
+
+* **tui:** keep stale and reused markers on a long card title ([#420](https://github.com/kunchenguid/quota-axi/issues/420)) ([49f91eb](https://github.com/kunchenguid/quota-axi/commit/49f91ebcb0b97c99d389861aaef48fb822c9eee5))
+
+## [0.1.71](https://github.com/kunchenguid/quota-axi/compare/quota-axi-v0.1.70...quota-axi-v0.1.71) (2026-12-03)
+
+
+### Bug Fixes
+
+* **agy:** preserve active quota signals past epoch reset sentinels ([#408](https://github.com/kunchenguid/quota-axi/issues/408)) ([9fe50cc](https://github.com/kunchenguid/quota-axi/commit/9fe50cc2a66aade6de91de5e2c1078530a34cef9))
+* **muse:** identify usage not yet reported before quota windows open ([#407](https://github.com/kunchenguid/quota-axi/issues/407)) ([ca14f6c](https://github.com/kunchenguid/quota-axi/commit/ca14f6c30d7fdfc60efe4802818e8a6b17285c4e))
+
 ## [0.1.70](https://github.com/kunchenguid/quota-axi/compare/quota-axi-v0.1.69...quota-axi-v0.1.70) (2026-11-26)
 
 

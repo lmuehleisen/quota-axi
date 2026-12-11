@@ -44,6 +44,7 @@ export const PROVIDER_IDS = [
 ] as const satisfies readonly ProviderId[];
 
 export type ProviderSource =
+  | "magpie"
   | "oauth"
   | "pi:openai-codex"
   | `pi:openai-codex-${string}`
@@ -71,7 +72,14 @@ export type ProviderAuthStatus = "usable" | "expired_refreshable" | "unusable";
 export type ProviderStateReason =
   | "keychain_access_required"
   | "credentials_expired"
-  | "inference_opt_in_required";
+  | "inference_opt_in_required"
+  /**
+   * A successful read of an active plan whose vendor response has not
+   * reported its usage windows yet (Muse omits them until the account's first
+   * use in a new window): the empty `windows` is the vendor's answer, not a
+   * failed read, and not a plan without windows. `plan` names the plan.
+   */
+  | "usage_not_yet_reported";
 
 export type QuotaPaceStatus = "ahead" | "on_pace" | "behind" | "unknown";
 
@@ -312,6 +320,10 @@ export type AccountLocator = {
   delegateEligible?: boolean;
 };
 
+export function isAccountKey(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z0-9][a-z0-9:_-]{0,95}$/.test(value);
+}
+
 export type ProviderAccount = {
   /** Opaque local lane identity, stable across refresh and discovery order. */
   accountKey: string;
@@ -488,6 +500,11 @@ export type AuthSourceReport = {
 export type AuthProviderReport = {
   provider: ProviderId;
   accountKey?: string;
+  /**
+   * Credential keys the matching quota row would cover. Used only to match
+   * Magpie bindings; `inspectAccountAuth` strips it before publishing.
+   */
+  accountKeys?: string[];
   sources: AuthSourceReport[];
 };
 
